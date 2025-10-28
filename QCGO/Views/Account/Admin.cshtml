@@ -340,6 +340,34 @@
             }
         }
 
+        /* Inline action buttons used in edit section */
+        .inline-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 12px;
+        }
+
+        .small-btn {
+            padding: 10px 16px;
+            font-size: 14px;
+            width: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .danger-small {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .danger-small:hover { transform: translateY(-2px); background-color: #c0392b; }
+
         @@media (max-width: 480px) {
             .container {
                 padding: 10px;
@@ -614,7 +642,19 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="submit-btn">Update Spot</button>
+                    <div style="display:flex; gap:12px;">
+                        <button type="submit" class="submit-btn" style="flex:1;">Update Spot</button>
+                    </div>
+                </form>
+
+                <!-- Delete spot form (separate to avoid nested forms) -->
+                <form asp-action="DeleteSpot" asp-controller="Account" method="post" id="deleteForm" style="margin-top:10px;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="deleteSpotId" name="spotId" value="" />
+                    <div class="inline-actions">
+                        <button type="submit" class="danger-small small-btn" id="deleteBtn">🗑️ Delete Spot</button>
+                        <div style="flex:1"></div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -766,6 +806,9 @@
 
                 // Set form values
                 document.getElementById('spotId').value = spotId;
+                // also populate delete form hidden id if present
+                var deleteField = document.getElementById('deleteSpotId');
+                if (deleteField) deleteField.value = spotId;
                 document.getElementById('editName').value = name;
                 document.getElementById('editDistrict').value = district;
                 document.getElementById('editBarangay').value = barangay;
@@ -785,6 +828,8 @@
 
             function clearEditForm() {
                 document.getElementById('spotId').value = '';
+                var deleteField = document.getElementById('deleteSpotId');
+                if (deleteField) deleteField.value = '';
                 document.getElementById('editName').value = '';
                 document.getElementById('editDistrict').value = '';
                 document.getElementById('editBarangay').value = '';
@@ -797,6 +842,24 @@
                 document.getElementById('editPublicTransport').checked = false;
                 document.getElementById('editParkingAvailable').checked = false;
                 document.getElementById('editWheelchairAccessible').checked = false;
+            }
+
+            // Delete form confirmation
+            var deleteForm = document.getElementById('deleteForm');
+            if (deleteForm) {
+                deleteForm.addEventListener('submit', function(e) {
+                    var id = document.getElementById('deleteSpotId')?.value || '';
+                    if (!id) {
+                        e.preventDefault();
+                        alert('No spot selected to delete.');
+                        return;
+                    }
+
+                    if (!confirm('Are you sure you want to permanently delete this spot? This action cannot be undone.')) {
+                        e.preventDefault();
+                        return;
+                    }
+                });
             }
         });
     </script>

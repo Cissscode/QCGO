@@ -295,5 +295,28 @@ namespace QCGO.Services
                 return false;
             }
         }
+
+        // Delete a spot by Id. Returns true if a document was deleted.
+        public bool DeleteSpot(string id)
+        {
+            if (!_connected || _spots == null) return false;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(id)) return false;
+
+                var trimmed = id.Trim();
+                var match = System.Text.RegularExpressions.Regex.Match(trimmed, "[0-9a-fA-F]{24}");
+                var cleaned = match.Success ? match.Value : trimmed;
+
+                var filter = Builders<Spot>.Filter.Eq(s => s.Id, cleaned);
+                var result = _spots.DeleteOne(filter);
+                return result.IsAcknowledged && result.DeletedCount > 0;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to delete spot {Id}", id);
+                return false;
+            }
+        }
     }
 }

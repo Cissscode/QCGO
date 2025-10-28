@@ -288,6 +288,45 @@ namespace QCGO.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public IActionResult DeleteSpot(string spotId)
+        {
+            // ensure authenticated admin
+            if (!User?.Identity?.IsAuthenticated ?? true) return Challenge();
+
+            var nameClaim = User?.FindFirst(ClaimTypes.Name)?.Value;
+            var username = nameClaim ?? User?.FindFirst("username")?.Value;
+            if (string.IsNullOrEmpty(username)) return Challenge();
+
+            var acct = _accountService.FindByUsername(username);
+            if (acct == null || !acct.Role.Equals("admin", StringComparison.OrdinalIgnoreCase))
+            {
+                HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return RedirectToAction("Login");
+            }
+
+            if (string.IsNullOrWhiteSpace(spotId))
+            {
+                TempData["AdminMessage"] = "Invalid spot id.";
+                ViewBag.AllDistricts = _spotService.GetAllDistricts();
+                ViewBag.AllSpots = _spotService.GetAll().Select(s => new { Id = s.Id, Name = s.Name }).ToList();
+                return View("Admin");
+            }
+
+            var deleted = _spotService.DeleteSpot(spotId);
+            if (deleted)
+            {
+                TempData["AdminMessage"] = "Spot deleted successfully.";
+                return RedirectToAction("Admin");
+            }
+
+            TempData["AdminMessage"] = "Failed to delete spot.";
+            ViewBag.AllDistricts = _spotService.GetAllDistricts();
+            ViewBag.AllSpots = _spotService.GetAll().Select(s => new { Id = s.Id, Name = s.Name }).ToList();
+            return View("Admin");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Admin(SpotInputViewModel model)
         {
             // ensure authenticated admin
